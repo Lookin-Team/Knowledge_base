@@ -9,6 +9,16 @@ use Illuminate\Support\Facades\DB;
 
 class Proposals extends Controller
 {
+    public static function authorName(object $proposal, ?string $currentName = null): string
+    {
+        $original = json_decode($proposal->original ?? '', true);
+        $saved = is_array($original) ? ($original['_author_name'] ?? null) : null;
+        if (is_string($saved) && trim($saved) !== '') {
+            return $saved;
+        }
+        return $currentName ?? 'Пользователь удалён';
+    }
+
     public static function ids(string $key): array
     {
         return array_values(array_filter(array_map('intval', explode(',', (string) config('lookin_proposals.' . $key, env($key, ''))))));
@@ -92,7 +102,8 @@ class Proposals extends Controller
         $uploads = $this->validatedUploads($request);
         $id = DB::transaction(function () use ($data, $uploads) {
             $id = $this->table()->insertGetId(array_merge($data, [
-                'author_id' => user()->id, 'status' => 'pending', 'original' => json_encode($data, JSON_UNESCAPED_UNICODE),
+                'author_id' => user()->id, 'status' => 'pending',
+                'original' => json_encode(array_merge($data, ['_author_name' => user()->name]), JSON_UNESCAPED_UNICODE),
                 'created_at' => now(), 'updated_at' => now(),
             ]));
             foreach ($uploads as $file) {
