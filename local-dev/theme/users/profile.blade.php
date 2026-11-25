@@ -12,7 +12,7 @@
             <div class="lk-stat"><span class="lk-stat-icon">@icon($icon)</span><strong>{{ $assetCounts[$key] }}</strong><span>{{ $label }}</span></div>
         @endforeach
     </section>
-    <div class="lk-profile-grid">
+    <div class="lk-profile-grid" @if(!$showProfileActivity) style="grid-template-columns:minmax(0,1fr)" @endif>
         <section class="card content-wrap lk-profile-materials">
             <div class="lk-panel-heading"><span class="lk-overline">МОЙ ВКЛАД</span><h2>{{ user()->id === $user->id ? 'Созданные материалы' : 'Материалы участника' }}</h2></div>
             @if(collect($recentlyCreated)->sum(fn($items) => count($items)) === 0)
@@ -26,7 +26,9 @@
                 @endforeach
             @endif
         </section>
-        <section class="card content-wrap lk-profile-activity"><div class="lk-panel-heading"><span class="lk-overline">ИСТОРИЯ</span><h2>Недавние действия</h2></div>@include('common.activity-list', ['activity' => $activity])</section>
+        @if($showProfileActivity)
+            <section class="card content-wrap lk-profile-activity"><div class="lk-panel-heading"><span class="lk-overline">ИСТОРИЯ</span><h2>Недавние действия</h2></div>@include('common.activity-list', ['activity' => $activity])</section>
+        @endif
     </div>
 </div>
 @stop

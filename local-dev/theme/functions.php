@@ -1,7 +1,20 @@
 <?php
 
 require_once __DIR__ . '/proposals/Proposals.php';
+require_once __DIR__ . '/privacy/ProfilePrivacy.php';
 \BookStack\Facades\Theme::listen(\BookStack\Theming\ThemeEvents::APP_BOOT, function () {
+    \Illuminate\Support\Facades\Route::middleware(['web', 'auth', 'guard:standard', 'throttle:60,1'])
+        ->group(function () {
+            \Illuminate\Support\Facades\Route::get('/settings/lookin-privacy', [\Lookin\ProfilePrivacy::class, 'edit']);
+            \Illuminate\Support\Facades\Route::post('/settings/lookin-privacy', [\Lookin\ProfilePrivacy::class, 'update']);
+        });
+    \Illuminate\Support\Facades\View::composer('users.profile', function ($view) {
+        $visible = \Lookin\ProfilePrivacy::visible();
+        $view->with('showProfileActivity', $visible);
+        if (!$visible) {
+            $view->with('activity', []);
+        }
+    });
     \Illuminate\Support\Facades\Route::middleware(['web', 'auth', 'guard:standard', 'throttle:60,1'])
         ->prefix('publication-proposals')->group(function () {
             $controller = \Lookin\Proposals::class;
