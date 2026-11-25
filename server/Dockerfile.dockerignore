@@ -34,3 +34,7 @@ server/*verification*
 **/.git/**
 **/*.log
 **/.DS_Store
+
+# BookStack email templates are application views, not Composer dependencies.
+!resources/views/vendor/
+!resources/views/vendor/**
