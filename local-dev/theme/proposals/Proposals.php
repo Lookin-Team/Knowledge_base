@@ -57,7 +57,10 @@ class Proposals extends Controller
         }
         $items = $query->orderByDesc('id')->paginate(25)->withQueryString();
         if ($request->is('api/*')) { return response()->json($items); }
-        return view('proposals.index', ['items' => $items, 'queue' => $queue]);
+        $authorNames = \BookStack\Users\Models\User::query()
+            ->whereIn('id', $items->getCollection()->pluck('author_id')->unique())
+            ->pluck('name', 'id');
+        return view('proposals.index', ['items' => $items, 'queue' => $queue, 'authorNames' => $authorNames]);
     }
 
     public function create()
@@ -116,6 +119,7 @@ class Proposals extends Controller
         $page = $item->page_id ? $queries->pages->findVisibleById($item->page_id) : null;
         return view('proposals.show', [
             'item' => $item, 'page' => $page,
+            'authorName' => \BookStack\Users\Models\User::query()->where('id', $item->author_id)->value('name'),
             'files' => DB::table('lookin_proposal_files')->where('proposal_id', $id)->select('id', 'name', 'mime', 'size', 'attachment_id')->get(),
             'books' => self::moderator() ? $queries->books->visibleForList()->get()->filter(fn ($b) => userCan('page-create', $b)) : collect(),
             'shelves' => $queries->shelves->visibleForList()->orderBy('name')->get(),

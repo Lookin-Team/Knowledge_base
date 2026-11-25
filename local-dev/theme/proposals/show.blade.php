@@ -3,7 +3,7 @@
 <div class="container medium py-xl"><div class="card content-wrap">
 <a href="{{ url('/publication-proposals'.(\Lookin\Proposals::moderator() ? '?queue=1' : '')) }}">К списку предложений</a>
 <h1>Заявка №{{ $item->id }}: {{ $item->title }}</h1>
-<p>{{ ['pending'=>'На рассмотрении','published'=>'Опубликовано','rejected'=>'Отклонено'][$item->status] }} · Автор №{{ $item->author_id }} · {{ $item->created_at }}</p>
+<p>{{ ['pending'=>'На рассмотрении','published'=>'Опубликовано','rejected'=>'Отклонено'][$item->status] }} · Автор: {{ $authorName ?? 'Пользователь удалён' }} · {{ $item->created_at }}</p>
 @if($errors->any())<div role="alert">{{ implode(' ', $errors->all()) }}</div>@endif
 @if(\Lookin\Proposals::moderator() && $item->status === 'pending')
 <form method="post" action="{{ url('/publication-proposals/'.$item->id) }}">@csrf

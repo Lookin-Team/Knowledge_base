@@ -12,7 +12,7 @@
 @endif</p>
 @forelse($items as $proposal)
 <div class="mb-m"><a href="{{ url('/publication-proposals/'.$proposal->id) }}">№{{ $proposal->id }} · {{ $proposal->title }}</a>
-<p class="text-muted">{{ ['pending'=>'На рассмотрении','published'=>'Опубликовано','rejected'=>'Отклонено'][$proposal->status] }} · {{ $proposal->created_at }} · Автор №{{ $proposal->author_id }} · {{ $proposal->direction }} · {{ $proposal->hashtags }}</p></div>
+<p class="text-muted">{{ ['pending'=>'На рассмотрении','published'=>'Опубликовано','rejected'=>'Отклонено'][$proposal->status] }} · {{ $proposal->created_at }} · Автор: {{ $authorNames[$proposal->author_id] ?? 'Пользователь удалён' }} · {{ $proposal->direction }} · {{ $proposal->hashtags }}</p></div>
 @empty<p>Предложений пока нет.</p>@endforelse
 {{ $items->links() }}
 </div></div>
