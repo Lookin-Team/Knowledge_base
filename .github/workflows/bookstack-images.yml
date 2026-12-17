@@ -1,0 +1,40 @@
+name: Build BookStack images
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build and verify the amd64 images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          app_image="lookin-base-app:${GITHUB_SHA}"
+          web_image="lookin-base-web:${GITHUB_SHA}"
+
+          docker buildx build --platform linux/amd64 --file server/Dockerfile \
+            --target app --tag "$app_image" --load .
+          docker buildx build --platform linux/amd64 --file server/Dockerfile \
+            --target web --tag "$web_image" --load .
+
+          for image in "$app_image" "$web_image"; do
+            platform="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")"
+            test "$platform" = linux/amd64
+          done
+
+          docker run --rm --network none --entrypoint php "$app_image" \
+            -l /app/themes/lookin-base/proposals/Proposals.php
