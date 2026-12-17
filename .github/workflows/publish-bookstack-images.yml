@@ -1,0 +1,68 @@
+name: Publish BookStack images for Selectel
+
+on:
+  push:
+    branches: [codex/bookstack-selectel-build]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: github.repository == 'Lookin-Team/Knowledge_base'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Build and verify the amd64 images
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for target in app web; do
+            image="ghcr.io/lookin-team/knowledge-base-${target}:sha-${GITHUB_SHA}"
+            docker buildx build --platform linux/amd64 --file server/Dockerfile \
+              --target "$target" --tag "$image" --load \
+              --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+              --label "org.opencontainers.image.revision=${GITHUB_SHA}" .
+            platform="$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")"
+            test "$platform" = linux/amd64
+          done
+
+          docker run --rm --network none --entrypoint php \
+            "ghcr.io/lookin-team/knowledge-base-app:sha-${GITHUB_SHA}" \
+            -l /app/themes/lookin-base/proposals/Proposals.php
+
+      - name: Publish tracked image digests
+        shell: bash
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          export DOCKER_CONFIG
+          DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+          printf '%s\n' "$REGISTRY_TOKEN" |
+            docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          unset REGISTRY_TOKEN
+
+          published_images=()
+          for target in app web; do
+            image_name="ghcr.io/lookin-team/knowledge-base-${target}"
+            push_output="$(docker push "$image_name:sha-${GITHUB_SHA}")"
+            printf '%s\n' "$push_output"
+            digest="$(awk '$2 == "digest:" {print $3}' <<< "$push_output")"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            published_images+=("$image_name@$digest")
+          done
+
+          printf 'Published images\n\n' >> "$GITHUB_STEP_SUMMARY"
+          printf -- '- `%s`\n' "${published_images[@]}" >> "$GITHUB_STEP_SUMMARY"
